@@ -2272,13 +2272,11 @@ dependencies = [
  "anyhow",
  "async-task",
  "block2 0.6.2",
- "cbindgen",
  "core-foundation",
  "core-foundation-sys",
  "core-graphics",
  "core-text",
  "dispatch2",
- "etagere",
  "futures",
  "gpui",
  "gpui_util",
@@ -2287,11 +2285,8 @@ dependencies = [
  "mach2",
  "objc2 0.6.5",
  "objc2-core-foundation",
- "objc2-core-graphics",
  "objc2-core-text",
- "objc2-core-video",
  "objc2-foundation 0.3.2",
- "objc2-metal 0.3.2",
  "objc2-quartz-core 0.3.2",
  "objc2-security",
  "parking_lot",
@@ -2311,6 +2306,7 @@ dependencies = [
  "gpui",
  "gpui_platform",
  "gpui_platform_apple",
+ "gpui_renderer_metal",
  "log",
  "objc2 0.6.5",
  "objc2-core-foundation",
@@ -2382,6 +2378,7 @@ dependencies = [
  "futures",
  "gpui",
  "gpui_platform_apple",
+ "gpui_renderer_metal",
  "gpui_scheduler",
  "gpui_util",
  "itertools 0.14.0",
@@ -2481,6 +2478,27 @@ dependencies = [
  "log",
  "parking_lot",
  "windows",
+]
+
+[[package]]
+name = "gpui_renderer_metal"
+version = "0.3.0"
+dependencies = [
+ "anyhow",
+ "block2 0.6.2",
+ "cbindgen",
+ "dispatch2",
+ "etagere",
+ "gpui",
+ "log",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-core-video",
+ "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
+ "parking_lot",
 ]
 
 [[package]]
