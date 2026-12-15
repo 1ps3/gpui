@@ -2456,6 +2456,7 @@ dependencies = [
  "rand 0.9.5",
  "raw-window-handle",
  "smallvec",
+ "strum",
  "unicode-bidi",
  "uuid",
  "windows",
