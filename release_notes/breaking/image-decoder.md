@@ -6,7 +6,14 @@ With default features, ordinary `img(...)` calls need no changes. If you already
 
 To omit the built-in decoder, disable default features on both crates, retaining any other features your application needs. Without a decoder, GPUI still renders SVGs and predecoded frames. The `headless-renderer`, `test-support` and `bench-support` features do not require the `image` crate.
 
-To install a custom decoder, pass an `Arc<dyn ImageDecoder>` to `Application::with_image_decoder`. `ImageDecoder::decode` receives `Option<&ImageFormat>`: `Some` for a declared raster format, `None` when the decoder should identify the bytes. Enforce `ImageDecodeLimits` before allocating frames. Return `Ok(None)` for unrecognized bytes so GPUI can try SVG, and an error for invalid data in a recognized format. For direct decoding use `image.to_image_data_with(cx.svg_renderer(), cx.image_decoder().as_ref())`; `to_image_data` uses the built-in decoder.
+To install a custom decoder, pass an `Arc<dyn ImageDecoder>` to `Application::with_image_decoder`. Your decoder must enforce `ImageDecodeLimits` before allocating frames and return an error for invalid data in a recognized format.
+
+The `format` argument to `ImageDecoder::decode` determines how to handle unrecognized input:
+
+- `None`: Identify the format from the bytes. For local, remote and embedded resources, return `Ok(None)` if you don't recognize the bytes so GPUI can try SVG.
+- `Some(format)`: Decode using the declared format, as for clipboard images. If you don't support it, return `Ok(None)`. GPUI reports an unsupported format instead of trying SVG. Declared SVGs bypass the raster decoder.
+
+For direct decoding use `image.to_image_data_with(cx.svg_renderer(), cx.image_decoder().as_ref())`; `to_image_data` uses the built-in decoder.
 
 In headless, visual test, and benchmark contexts, call `cx.update(|app| app.set_image_decoder(decoder))` before loading images. Replace `Img::extensions()` with `Img::extensions_for(cx)` to query the installed decoder's filename extensions plus SVG. The built-in decoder no longer lists TGA because it cannot identify TGA from resource bytes.
 
