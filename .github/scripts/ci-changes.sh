@@ -3,7 +3,6 @@
 #
 # Reads NUL-separated changed paths on stdin and prints `job=true|false` lines
 # for run_tests.yml. Pass `--all` to request every job without reading paths.
-# With `--merge-group`, only documentation-only diffs can skip the full suite.
 #
 # A path that no rule recognizes requests every job, so new files and
 # directories are checked in full until they are classified here.
@@ -61,7 +60,7 @@ classify() {
 
         # Manifests and build scripts are resolved and compiled on every
         # host, even for a crate whose source is gated to one platform.
-        crates/*/Cargo.toml | crates/*/build.rs) natives; platforms; test_workspace=true ;;
+        crates/*/Cargo.toml | crates/*/build.rs) natives; platforms ;;
 
         # These backends are gated at the crate root, so their source only
         # reaches the hosts and smokes that compile it.
@@ -111,7 +110,8 @@ classify() {
     esac
 
     case "$path" in
-        crates/*/Cargo.toml | crates/*/build.rs | crates/gpui_visual_tests/*) ;;
+        crates/*/Cargo.toml | crates/*/build.rs) test_workspace=true ;;
+        crates/gpui_visual_tests/*) ;;
         crates/*/*)
             path="${path#crates/}"
             test_crates+=("${path%%/*}")
@@ -123,15 +123,6 @@ if [[ "${1:-}" == --all ]]; then
     all
 else
     while IFS= read -r -d '' path; do
-        if [[ "${1:-}" == --merge-group ]]; then
-            # Crate Markdown can be included in rustdoc. Keep reading the
-            # entire diff even after requesting all jobs so git can finish.
-            case "$path" in
-                crates/*) all; continue ;;
-                docs/* | .agents/* | .claude/* | *.md) ;;
-                *) all; continue ;;
-            esac
-        fi
         classify "$path"
     done
 fi
