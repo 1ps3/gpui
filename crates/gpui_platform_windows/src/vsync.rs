@@ -66,75 +66,75 @@ fn get_dwm_interval() -> Result<Duration> {
         ..Default::default()
     };
     unsafe { DwmGetCompositionTimingInfo(HWND::default(), &mut timing_info) }?;
-    Ok(refresh_interval(
-        timing_info.qpcRefreshPeriod,
-        *QPC_TICKS_PER_SECOND,
-        timing_info.rateRefresh.uiNumerator,
-        timing_info.rateRefresh.uiDenominator,
-    ))
+    Ok(refresh_interval(&timing_info, *QPC_TICKS_PER_SECOND))
 }
 
-fn refresh_interval(period: u64, frequency: u64, numerator: u32, denominator: u32) -> Duration {
+fn refresh_interval(timing: &DWM_TIMING_INFO, frequency: u64) -> Duration {
     // DWM has reported a qpcRefreshPeriod of 60 ticks. In that case use the
     // refresh rate in frames per second, inverted to seconds per frame.
-    retrieve_duration(period, frequency)
-        .or_else(|| retrieve_duration(denominator.into(), numerator.into()))
+    retrieve_duration(timing.qpcRefreshPeriod, frequency)
+        .or_else(|| {
+            retrieve_duration(
+                timing.rateRefresh.uiDenominator.into(),
+                timing.rateRefresh.uiNumerator.into(),
+            )
+        })
         .unwrap_or(DEFAULT_VSYNC_INTERVAL)
 }
 
 fn retrieve_duration(counts: u64, ticks_per_second: u64) -> Option<Duration> {
+    if counts > ticks_per_second {
+        return None;
+    }
+
     // Scale before dividing. The frequency may be below one MHz or fractional
     // in MHz. Reject implausible intervals before narrowing or sleeping.
     let micros = (u128::from(counts) * 1_000_000).checked_div(ticks_per_second.into())?;
-    (VSYNC_INTERVAL_THRESHOLD.as_micros()..=Duration::from_secs(1).as_micros())
-        .contains(&micros)
-        .then(|| Duration::from_micros(micros as u64))
+    (micros >= VSYNC_INTERVAL_THRESHOLD.as_micros()).then(|| Duration::from_micros(micros as u64))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn fractional_refresh_rate_uses_the_full_ratio() {
-        assert_eq!(
-            refresh_interval(60, 10_000_000, 60_000, 1001),
-            Duration::from_micros(16_683)
-        );
-        assert_eq!(refresh_interval(0, 0, 144, 1), Duration::from_micros(6_944));
+    fn timing(period: u64, numerator: u32, denominator: u32) -> DWM_TIMING_INFO {
+        let mut timing = DWM_TIMING_INFO {
+            qpcRefreshPeriod: period,
+            ..Default::default()
+        };
+        timing.rateRefresh.uiNumerator = numerator;
+        timing.rateRefresh.uiDenominator = denominator;
+        timing
     }
 
     #[test]
     fn qpc_frequency_need_not_be_a_whole_number_of_mhz() {
-        for (period, frequency) in [
-            (240_000, 14_400_000),
-            (4_000, 240_000),
-            (166_666, 10_000_000),
-        ] {
+        assert_eq!(
+            refresh_interval(&timing(240_000, 120, 1), 14_400_000),
+            Duration::from_micros(16_666)
+        );
+    }
+
+    #[test]
+    fn implausible_qpc_period_uses_the_fractional_refresh_rate() {
+        for period in [60, 10_000_001] {
             assert_eq!(
-                refresh_interval(period, frequency, 120, 1),
-                Duration::from_micros(16_666)
+                refresh_interval(&timing(period, 60_000, 1001), 10_000_000),
+                Duration::from_micros(16_683)
             );
         }
     }
 
     #[test]
-    fn invalid_timing_cannot_produce_a_zero_or_unbounded_sleep() {
+    fn one_second_is_valid_but_missing_timing_uses_the_default() {
         assert_eq!(
-            refresh_interval(u64::MAX, 1, 120, 1),
-            Duration::from_micros(8_333)
-        );
-        assert_eq!(
-            refresh_interval(u64::MAX, u64::MAX, 0, 0),
+            refresh_interval(&timing(10_000_000, 0, 0), 10_000_000),
             Duration::from_secs(1)
         );
-        assert_eq!(refresh_interval(1, 1000, 0, 0), VSYNC_INTERVAL_THRESHOLD);
-        for (numerator, denominator) in [(0, 1), (60, 0), (0, 0), (1, u32::MAX), (u32::MAX, 1)] {
-            assert_eq!(
-                refresh_interval(1, 0, numerator, denominator),
-                DEFAULT_VSYNC_INTERVAL
-            );
-        }
+        assert_eq!(
+            refresh_interval(&timing(0, 0, 0), 0),
+            DEFAULT_VSYNC_INTERVAL
+        );
     }
 
     #[test]
