@@ -87,7 +87,7 @@ classify() {
 
         # Examples, integration tests and benches only build on the native
         # hosts, apart from the smoke example and native window tests.
-        crates/gpui_platform/tests/native/*) natives; linux=true ;;
+        crates/gpui_platform/tests/native/* | crates/gpui_platform/tests/lifecycle/* | crates/gpui_platform/tests/desktop/*) natives; linux=true ;;
         crates/gpui_platform/examples/*) natives; linux=true windows=true ;;
         crates/*/examples/* | crates/*/tests/* | crates/*/benches/*) natives ;;
 

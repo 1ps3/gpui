@@ -9,12 +9,12 @@ esac
 
 platform=(--locked -p gpui_platform --no-default-features --features "$1")
 cargo build "${platform[@]}" --example platform_smoke
-cargo test "${platform[@]}" --test native --no-run
+cargo test "${platform[@]}" --test native --test lifecycle --no-run
 smoke="${CARGO_TARGET_DIR:-target}/debug/examples/platform_smoke"
 
 run_tests() {
     timeout --kill-after=5s 45s "$smoke"
-    cargo test "${platform[@]}" --test native
+    cargo test "${platform[@]}" --test native --test lifecycle
 }
 
 unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET

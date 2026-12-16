@@ -64,7 +64,8 @@ The inputs and the expected behavior are the same; the IDs don't have to be.
 | A real text system or renderer, without a window | Extend [text_system.rs](./crates/gpui_platform/tests/text_system.rs) or [renderer.rs](./crates/gpui_platform/tests/renderer.rs). For another platform feature, add a sibling suite if it doesn't need an event loop. |
 | A real desktop window or event loop | Add a case under [native/](./crates/gpui_platform/tests/native/). Import `crate::test` and use `#[test]`. Async cases can take `&mut AsyncApp`. |
 | A guarantee unique to one OS or a private backend detail | Use a platform-gated [native module](./crates/gpui_platform/tests/native/macos.rs) if it needs the shared runner, or a unit test in the backend crate for private code. |
-| Application startup, frame presentation and process exit | Use the [platform smoke example](./crates/gpui_platform/examples/platform_smoke.rs). The native runner keeps the app alive between cases. |
+| Application shutdown and quit policies | Add a scenario to [lifecycle/](./crates/gpui_platform/tests/lifecycle/). Each runs in a fresh process because the native window runner keeps its app alive between cases. |
+| Application startup and frame presentation through process exit | Use the [platform smoke example](./crates/gpui_platform/examples/platform_smoke.rs). |
 
 Split a regression into shared and backend-specific assertions when necessary.
 For example, [test resizing](./crates/gpui_platform/tests/native/bounds.rs) by
