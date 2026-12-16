@@ -102,6 +102,7 @@ jobs:
     if: inputs.macos
     name: Tests (macOS)
     runs-on: macos-15
+    env: { GPUI_TEST_WINDOW_MANAGER: '1' }
     timeout-minutes: 60
     steps: &desktop_test_steps
       - *checkout
@@ -115,6 +116,7 @@ jobs:
     if: inputs.windows
     name: Tests (Windows)
     runs-on: windows-2022
+    env: { GPUI_TEST_WINDOW_MANAGER: '1' }
     timeout-minutes: 60
     steps: *desktop_test_steps
 

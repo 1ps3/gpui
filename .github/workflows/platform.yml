@@ -35,7 +35,7 @@ jobs:
       matrix:
         include:
           - backend: x11
-            packages: xvfb xauth
+            packages: xvfb xauth openbox
           - backend: wayland
             packages: sway
     env:
@@ -92,7 +92,7 @@ jobs:
           cache-after-prepare-key-suffix: ${{ hashFiles('rust-toolchain.toml', '.github/workflows/platform.yml') }}
           prepare: |
             set -eu
-            pkg install -y bash dbus fontconfig git-lite libX11 libxkbcommon mesa-dri pkgconf rustup-init sway vulkan-loader wayland xorg-vfbserver
+            pkg install -y bash dbus fontconfig git-lite libX11 libxkbcommon mesa-dri openbox pkgconf rustup-init sway vulkan-loader wayland xorg-vfbserver
             rustup-init -y --profile minimal --default-toolchain none --no-modify-path
             "$HOME/.cargo/bin/cargo" --version
           run: |

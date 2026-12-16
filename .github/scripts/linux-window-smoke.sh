@@ -22,8 +22,13 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export XDG_RUNTIME_DIR
 XDG_RUNTIME_DIR="$(mktemp -d)"
 compositor_pid=''
+wm_pid=''
 cleanup() {
     local status=$?
+    if [[ -n "$wm_pid" ]]; then
+        kill "$wm_pid" 2>/dev/null || true
+        wait "$wm_pid" 2>/dev/null || true
+    fi
     if [[ -n "$compositor_pid" ]]; then
         if (( status != 0 )) && [[ -f "$XDG_RUNTIME_DIR/sway.log" ]]; then
             cat "$XDG_RUNTIME_DIR/sway.log" >&2
@@ -44,8 +49,22 @@ if [[ "$1" == x11 ]]; then
     compositor_pid=$COPROC_PID
     read -r -t 15 display <&"${COPROC[0]}"
     export DISPLAY=":$display"
+    # Keep exercising unmanaged X11 before testing EWMH requests.
+    unset GPUI_TEST_WINDOW_MANAGER
     run_tests
-    exit
+    # Openbox runs its startup command after it takes over the display.
+    openbox --sm-disable --startup "touch '$XDG_RUNTIME_DIR/openbox-ready'" &
+    wm_pid=$!
+    for _ in {1..100}; do
+        if [[ -f "$XDG_RUNTIME_DIR/openbox-ready" ]]; then
+            cargo test "${platform[@]}" --test native -- --ignored
+            exit
+        fi
+        kill -0 "$wm_pid" || break
+        sleep 0.1
+    done
+    echo 'Openbox did not register with Xvfb.' >&2
+    exit 1
 fi
 
 # GPUI needs a wl_seat even without input; Sway provides one under its headless backend.
@@ -58,6 +77,7 @@ for attempt in {1..100}; do
     for socket in "$XDG_RUNTIME_DIR"/wayland-*; do
         if [[ -S "$socket" ]]; then
             export WAYLAND_DISPLAY="${socket##*/}"
+            export GPUI_TEST_WINDOW_MANAGER=1
             run_tests
             exit
         fi

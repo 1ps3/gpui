@@ -78,6 +78,16 @@ If only some backends support a capability, run the same case on all that do.
 Gate only the unsupported part and explain why. If a backend violates a shared
 guarantee, treat that as a bug rather than giving it a different expected result.
 
+Use `#[test(window_manager)]` for native cases that need a managed window or
+disrupt the desktop. They are ignored by default. On a dedicated desktop, run
+`GPUI_TEST_WINDOW_MANAGER=1 cargo test -p gpui_platform --test native`
+with `--features x11` or `--features wayland` on Linux. The
+[Linux window script](./.github/scripts/linux-window-smoke.sh) runs the ordinary
+X11 cases on bare Xvfb before starting Openbox for the managed cases. On Wayland
+it runs both groups under Sway. Use the [transition helpers](./crates/gpui_platform/tests/native/transition.rs)
+to subscribe before making a request and wait for the state you need, not a
+specific number of callbacks.
+
 ## Sending changes
 
 **Build GPUI locally and run an example that exercises your changes, then manually test them before opening a PR.** Follow the [platform setup](./docs/src/installation.md#system-dependencies), [source checkout](./docs/src/quick-start.md#from-source), and [testing](./docs/src/concepts/testing.md) guides.
