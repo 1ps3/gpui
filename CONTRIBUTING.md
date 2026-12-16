@@ -94,6 +94,13 @@ desktops run clipboard writes. Use the Linux window script for isolated selectio
 Never save and restore the developer's clipboard: another app can replace it
 during the test, and some formats cannot be copied back.
 
+Use the [native input tests](./crates/gpui_platform/tests/native/input.rs)
+to exercise event translation before GPUI dispatch. AppKit events and Win32
+messages target only the test window. Run Linux input tests through the
+window script, never against a personal display. Xvfb uses `xdotool` and
+`xclip`; Sway uses `wtype` and `wl-paste`. Both verify that a second client
+can paste the text GPUI copies in response to a key press.
+
 ## Sending changes
 
 **Build GPUI locally and run an example that exercises your changes, then manually test them before opening a PR.** Follow the [platform setup](./docs/src/installation.md#system-dependencies), [source checkout](./docs/src/quick-start.md#from-source), and [testing](./docs/src/concepts/testing.md) guides.
