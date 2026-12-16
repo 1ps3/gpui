@@ -64,8 +64,7 @@ The inputs and the expected behavior are the same; the IDs don't have to be.
 | A real text system or renderer, without a window | Extend [text_system.rs](./crates/gpui_platform/tests/text_system.rs) or [renderer.rs](./crates/gpui_platform/tests/renderer.rs). For another platform feature, add a sibling suite if it doesn't need an event loop. |
 | A real desktop window or event loop | Add a case under [native/](./crates/gpui_platform/tests/native/). Import `crate::test` and use `#[test]`. Async cases can take `&mut AsyncApp`. |
 | A guarantee unique to one OS or a private backend detail | Use a platform-gated [native module](./crates/gpui_platform/tests/native/macos.rs) if it needs the shared runner, or a unit test in the backend crate for private code. |
-| Application shutdown and quit policies | Add a scenario to [lifecycle/](./crates/gpui_platform/tests/lifecycle/). Each runs in a fresh process because the native window runner keeps its app alive between cases. |
-| Application startup and frame presentation through process exit | Use the [platform smoke example](./crates/gpui_platform/examples/platform_smoke.rs). |
+| Application startup, frame presentation, quit policies and process exit | Add a scenario to [lifecycle/](./crates/gpui_platform/tests/lifecycle/). Each runs in a fresh process because the native window runner keeps its app alive between cases. |
 
 Split a regression into shared and backend-specific assertions when necessary.
 For example, [test resizing](./crates/gpui_platform/tests/native/bounds.rs) by
@@ -82,7 +81,7 @@ Use `#[test(window_manager)]` for native cases that need a managed window or
 disrupt the desktop. They are ignored by default. On a dedicated desktop, run
 `GPUI_TEST_WINDOW_MANAGER=1 cargo test -p gpui_platform --test native`
 with `--features x11` or `--features wayland` on Linux. The
-[Linux window script](./.github/scripts/linux-window-smoke.sh) runs the ordinary
+[Linux window script](./.github/scripts/linux-window-tests.sh) runs the ordinary
 X11 cases on bare Xvfb before starting Openbox for the managed cases. On Wayland
 it runs both groups under Sway. Use the [transition helpers](./crates/gpui_platform/tests/native/transition.rs)
 to subscribe before making a request and wait for the state you need, not a

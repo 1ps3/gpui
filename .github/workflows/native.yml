@@ -107,6 +107,9 @@ jobs:
     steps: &desktop_test_steps
       - *checkout
       - *setup
+      - name: Check the Windows backend without default features
+        if: runner.os == 'Windows'
+        run: cargo check --locked -p gpui_platform --no-default-features
       - *install_nextest
       - *test_packages
       - *workspace_tests

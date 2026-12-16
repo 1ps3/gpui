@@ -2,18 +2,15 @@
 set -euo pipefail
 
 case "${1:-}" in
-    x11) export GPUI_SMOKE_COMPOSITOR=X11 ;;
-    wayland) export GPUI_SMOKE_COMPOSITOR=Wayland ;;
+    x11) export GPUI_TEST_COMPOSITOR=X11 ;;
+    wayland) export GPUI_TEST_COMPOSITOR=Wayland ;;
     *) echo "Usage: $0 x11|wayland" >&2; exit 2 ;;
 esac
 
 platform=(--locked -p gpui_platform --no-default-features --features "$1")
-cargo build "${platform[@]}" --example platform_smoke
 cargo test "${platform[@]}" --test native --test lifecycle --no-run
-smoke="${CARGO_TARGET_DIR:-target}/debug/examples/platform_smoke"
 
 run_tests() {
-    timeout --kill-after=5s 45s "$smoke"
     cargo test "${platform[@]}" --test native --test lifecycle
 }
 
@@ -68,7 +65,7 @@ if [[ "$1" == x11 ]]; then
 fi
 
 # GPUI needs a wl_seat even without input; Sway provides one under its headless backend.
-# Float the native tests, not the smoke example. Older Sway doesn't support [all].
+# Let the test windows request their own sizes instead of tiling them.
 printf 'xwayland disable\noutput HEADLESS-1 resolution 1024x768\nfor_window [app_id="^gpui-native-test$"] floating enable\n' > "$XDG_RUNTIME_DIR/sway.conf"
 WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman \
     sway -c "$XDG_RUNTIME_DIR/sway.conf" > "$XDG_RUNTIME_DIR/sway.log" 2>&1 &
