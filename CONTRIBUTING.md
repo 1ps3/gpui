@@ -87,6 +87,13 @@ it runs both groups under Sway. Use the [transition helpers](./crates/gpui_platf
 to subscribe before making a request and wait for the state you need, not a
 specific number of callbacks.
 
+Run the [clipboard tests](./crates/gpui_platform/tests/native/clipboard.rs)
+on macOS with `cargo test -p gpui_platform --features test-support --test native clipboard::`.
+Each case uses a private AppKit pasteboard. On Windows only disposable GitHub-hosted
+desktops run clipboard writes. Use the Linux window script for isolated selections.
+Never save and restore the developer's clipboard: another app can replace it
+during the test, and some formats cannot be copied back.
+
 ## Sending changes
 
 **Build GPUI locally and run an example that exercises your changes, then manually test them before opening a PR.** Follow the [platform setup](./docs/src/installation.md#system-dependencies), [source checkout](./docs/src/quick-start.md#from-source), and [testing](./docs/src/concepts/testing.md) guides.

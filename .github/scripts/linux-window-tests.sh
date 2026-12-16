@@ -46,6 +46,7 @@ if [[ "$1" == x11 ]]; then
     compositor_pid=$COPROC_PID
     read -r -t 15 display <&"${COPROC[0]}"
     export DISPLAY=":$display"
+    export GPUI_TEST_ISOLATED_DISPLAY="$DISPLAY"
     # Keep exercising unmanaged X11 before testing EWMH requests.
     unset GPUI_TEST_WINDOW_MANAGER
     run_tests
@@ -74,6 +75,7 @@ for attempt in {1..100}; do
     for socket in "$XDG_RUNTIME_DIR"/wayland-*; do
         if [[ -S "$socket" ]]; then
             export WAYLAND_DISPLAY="${socket##*/}"
+            export GPUI_TEST_ISOLATED_DISPLAY="$WAYLAND_DISPLAY"
             export GPUI_TEST_WINDOW_MANAGER=1
             run_tests
             exit
