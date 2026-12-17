@@ -2381,6 +2381,43 @@ mod tests {
     }
 
     #[test]
+    fn showing_and_restoring_a_window_wake_idle_vsync() -> anyhow::Result<()> {
+        use gpui::WindowBounds;
+        use std::rc::Rc;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SW_SHOWMINNOACTIVE, SW_SHOWNA, SW_SHOWNOACTIVATE, ShowWindow,
+        };
+
+        let platform = Rc::new(crate::WindowsPlatform::for_window_tests()?);
+        let worker = platform.install_vsync_for_test();
+        inspect_window_on(
+            platform,
+            WindowBounds::Windowed,
+            None,
+            async move |_, hwnd, _| {
+                let show = |command| {
+                    // SAFETY: The test owns this live HWND on the calling thread.
+                    unsafe {
+                        let _ = ShowWindow(hwnd, command);
+                    }
+                };
+                anyhow::ensure!(!super::is_shown_and_not_minimized(hwnd));
+                let shown = worker.woken_by(|| show(SW_SHOWNA));
+                anyhow::ensure!(super::is_shown_and_not_minimized(hwnd));
+                show(SW_SHOWMINNOACTIVE);
+                anyhow::ensure!(!super::is_shown_and_not_minimized(hwnd));
+                let restored = worker.woken_by(|| show(SW_SHOWNOACTIVATE));
+                anyhow::ensure!(super::is_shown_and_not_minimized(hwnd));
+                anyhow::ensure!(
+                    shown && restored,
+                    "vsync wakes: show={shown}, restore={restored}"
+                );
+                Ok(())
+            },
+        )?
+    }
+
+    #[test]
     fn registry_skips_a_window_destroyed_during_dispatch() -> anyhow::Result<()> {
         use gpui::{AppContext, Empty, WindowBounds, WindowOptions};
         use std::rc::Rc;

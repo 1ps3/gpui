@@ -300,6 +300,13 @@ impl WindowsPlatform {
         self.inner.windows.get(hwnd)
     }
 
+    #[cfg(test)]
+    pub(crate) fn install_vsync_for_test(&self) -> Arc<VsyncWorker> {
+        let worker = Arc::new(VsyncWorker::default());
+        self.inner.replace_vsync(Some(worker.clone()));
+        worker
+    }
+
     fn request_cursor_refresh(&self) {
         // WindowFromPoint can send WM_NCHITTEST and re-enter App during input dispatch.
         // SAFETY: Only the platform token crosses the queue. Dispatch reads the latest cursor state.

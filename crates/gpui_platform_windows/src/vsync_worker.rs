@@ -57,6 +57,13 @@ impl VsyncWorker {
         )
     }
 
+    #[cfg(test)]
+    pub(crate) fn woken_by(&self, action: impl FnOnce()) -> bool {
+        let seen = self.check_device(|| Ok(())).unwrap();
+        action();
+        !self.wait_while_idle(seen, Duration::ZERO).timed_out() && !self.is_stopped()
+    }
+
     pub(crate) fn run(
         &self,
         mut wait_for_vsync: impl FnMut() -> gpui::FrameRequestSource,
